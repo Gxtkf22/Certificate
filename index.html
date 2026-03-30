@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Редактор Сертификатов</title>
+<link id="font-link" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Cinzel:wght@400;600;700;900&family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Raleway:wght@300;400;600;700&family=Lora:ital,wght@0,600;0,700;1,600&family=EB+Garamond:ital,wght@0,700;0,800;1,700&family=Merriweather:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--g:#C9A227;--gl:#E0B830;--gp:#F0D060;--gvl:#FAE98A;--nv:#0D1C42;--bg:#181F38;--pan:#222C46;--pan2:#192038;--ui:#C5B898}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);font-family:'Montserrat',sans-serif;color:var(--ui);min-height:100vh;display:flex;flex-direction:column}
+
+/* HEADER */
+header{display:flex;align-items:center;justify-content:space-between;padding:11px 26px;border-bottom:1px solid rgba(201,162,39,.2);background:rgba(13,28,66,.97);backdrop-filter:blur(14px);position:sticky;top:0;z-index:200;gap:12px}
+.hb{display:flex;align-items:center;gap:11px;min-width:0}
+.hb-logo{width:36px;height:36px;border-radius:7px;border:1.5px solid var(--g);overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--nv);cursor:pointer;flex-shrink:0}
+.hb-logo img{width:100%;height:100%;object-fit:cover;display:none}
+.hb-logo-l{font-family:'Cinzel',serif;font-size:15px;font-weight:700;color:var(--gp)}
+.hb-txt h1{font-family:'Cinzel',serif;font-size:12px;font-weight:700;color:var(--gp);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+.hb-txt p{font-size:9px;color:rgba(197,184,152,.4);letter-spacing:.08em;text-transform:uppercase}
+.hdr-btns{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.btn{border:none;cursor:pointer;border-radius:6px;padding:9px 16px;font-family:'Cinzel',serif;font-size:10px;font-weight:700;letter-spacing:.08em;transition:all .3s;white-space:nowrap}
+.btn-g{background:linear-gradient(135deg,var(--g),var(--gl),var(--gp));color:var(--nv);box-shadow:0 4px 14px rgba(201,162,39,.4)}
+.btn-g:hover{transform:translateY(-2px);box-shadow:0 7px 20px rgba(201,162,39,.55)}
+.btn-g:disabled{opacity:.6;transform:none;cursor:wait}
+.btn-o{background:transparent;border:1.5px solid rgba(201,162,39,.4);color:var(--gp)}
+.btn-o:hover{border-color:var(--g);background:rgba(201,162,39,.08)}
+.btn-o:disabled{opacity:.6;cursor:wait}
+
+/* LAYOUT */
+.workspace{display:flex;flex:1}
+
+/* SIDEBAR */
+.sidebar{width:286px;min-width:286px;background:var(--pan);border-right:1px solid rgba(201,162,39,.12);overflow-y:auto;padding:15px 13px;display:flex;flex-direction:column;gap:13px}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--g);border-radius:2px}
+.stitle{font-family:'Cinzel',serif;font-size:9px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--gl);padding-bottom:6px;border-bottom:1px solid rgba(201,162,39,.14);margin-bottom:2px}
+.fg{background:var(--pan2);border:1px solid rgba(201,162,39,.11);border-radius:7px;padding:11px;display:flex;flex-direction:column;gap:9px}
+label{font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(197,184,152,.5);display:block;margin-bottom:3px}
+input[type="text"],textarea,select{width:100%;background:rgba(201,162,39,.07);border:1px solid rgba(201,162,39,.18);border-radius:5px;color:#EEE4CC;font-family:'Montserrat',sans-serif;font-size:12px;padding:7px 9px;outline:none;transition:border-color .2s,background .2s}
+input[type="text"]:focus,textarea:focus,select:focus{border-color:var(--gl);background:rgba(201,162,39,.11)}
+textarea{resize:vertical;min-height:48px;line-height:1.5}
+select option{background:var(--pan)}
+.r2{display:flex;gap:7px}
+.r2>div{flex:1}
+.sr{display:flex;align-items:center;gap:7px}
+.sr input[type="range"]{flex:1;-webkit-appearance:none;height:3px;background:linear-gradient(to right,var(--g) 0%,var(--g) var(--pct,50%),rgba(201,162,39,.15) var(--pct,50%));border-radius:2px;outline:none;border:none;padding:0}
+.sr input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--gvl),var(--g));box-shadow:0 0 5px rgba(201,162,39,.5);cursor:pointer}
+.sv{font-family:'Cinzel',serif;font-size:10px;color:var(--gl);min-width:26px;text-align:right}
+.logo-zone{border:2px dashed rgba(201,162,39,.28);border-radius:7px;padding:12px;text-align:center;cursor:pointer;transition:all .2s}
+.logo-zone:hover{border-color:var(--g);background:rgba(201,162,39,.05)}
+.logo-zone img{width:56px;height:56px;object-fit:contain;border-radius:4px;display:none;margin:0 auto 6px}
+.logo-zone.has img{display:block}
+.logo-zone.has .lz-i,.logo-zone.has .lz-t{display:none}
+.lz-i{font-size:24px;margin-bottom:4px;opacity:.4}
+.lz-t{font-size:10px;color:rgba(197,184,152,.48);line-height:1.4}
+.lz-t span{color:var(--gl)}
+#logo-file{display:none}
+
+/* TEMPLATES GRID */
+.tpl-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.tb{border:2px solid rgba(201,162,39,.2);border-radius:6px;padding:8px 4px;text-align:center;cursor:pointer;transition:all .22s;background:transparent;color:rgba(197,184,152,.6);font-size:9px;font-weight:600;letter-spacing:.03em;width:100%}
+.tb:hover{border-color:rgba(201,162,39,.45)}
+.tb.on{border-color:var(--g);background:rgba(201,162,39,.12);color:var(--gp)}
+.td{width:100%;height:13px;border-radius:3px;margin-bottom:4px}
+
+/* PREVIEW */
+.parea{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:22px 28px;overflow:auto;gap:0}
+.phint{font-size:11px;font-weight:500;color:var(--gl);letter-spacing:.05em;margin-bottom:16px;text-align:center;background:rgba(201,162,39,.1);border:1px solid rgba(201,162,39,.26);padding:7px 18px;border-radius:28px}
+
+/* ════════ CERTIFICATE ════════ */
+#cw{width:760px;height:538px;border-radius:4px;flex-shrink:0;overflow:hidden;box-shadow:0 0 0 2px rgba(201,162,39,.6),0 24px 68px rgba(0,0,0,.55),0 0 44px rgba(201,162,39,.16)}
+#cert{width:760px;height:538px;position:relative;overflow:hidden;font-family:'Cormorant Garamond',serif}
+
+/* Background layers */
+.c-bg{position:absolute;inset:0}
+.c-glow{position:absolute;inset:0}
+.c-mono{position:absolute;top:50%;left:50%;transform:translate(-50%,-44%);font-family:'Cinzel',serif;font-size:160px;font-weight:900;pointer-events:none;z-index:1;letter-spacing:-.05em;line-height:1}
+
+/* Bands */
+.c-top{position:absolute;top:0;left:0;right:0;height:74px}
+.c-strt{position:absolute;top:74px;left:0;right:0;height:4px}
+.c-bot{position:absolute;bottom:0;left:0;right:0;height:64px}
+.c-strb{position:absolute;bottom:64px;left:0;right:0;height:4px}
+
+/* Frame lines */
+.c-fr{position:absolute;top:88px;bottom:78px;left:16px;right:16px;border:1px solid}
+.c-fr2{position:absolute;top:94px;bottom:84px;left:22px;right:22px;border:1px solid}
+
+/* Corners */
+.cor{position:absolute;width:44px;height:44px;z-index:3}
+.cor-tl{top:80px;left:8px}.cor-tr{top:80px;right:8px;transform:scaleX(-1)}
+.cor-bl{bottom:70px;left:8px;transform:scaleY(-1)}.cor-br{bottom:70px;right:8px;transform:scale(-1,-1)}
+
+/* Cert header */
+.c-hdr{position:absolute;top:0;left:0;right:0;height:74px;display:flex;align-items:center;justify-content:center;gap:13px;z-index:2}
+.c-emb{width:50px;height:50px;border-radius:50%;border:2px solid var(--gp);overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#EEE4C6,#FAF3E0);box-shadow:0 0 15px rgba(201,162,39,.6),inset 0 1px 2px rgba(255,255,255,.7);flex-shrink:0}
+.c-emb img{width:100%;height:100%;object-fit:cover;display:none}
+.c-emb-l{font-family:'Cinzel',serif;font-size:20px;font-weight:900;color:var(--nv)}
+.c-sch{font-family:'Cinzel',serif;font-size:12px;font-weight:700;color:var(--gvl);letter-spacing:.07em;line-height:1.2;max-width:340px}
+
+/* Stars */
+.c-stars{position:absolute;top:84px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;z-index:2}
+.c-star{font-size:11px;color:var(--gl)}
+.c-star.big{font-size:15px;color:var(--gp)}
+
+/* Rules & labels */
+.c-rule{position:absolute;left:54px;right:54px;height:1px;background:linear-gradient(to right,transparent,rgba(201,162,39,.6) 20%,rgba(201,162,39,.9) 50%,rgba(201,162,39,.6) 80%,transparent);z-index:2}
+.c-lrow{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;z-index:2}
+.c-loz{width:4px;height:4px;background:var(--g);transform:rotate(45deg);opacity:.7;display:inline-block}
+.c-ltxt{font-family:'Montserrat',sans-serif;font-size:8px;font-weight:500;letter-spacing:.28em;text-transform:uppercase}
+
+/* Main title */
+.c-title{position:absolute;left:50%;transform:translateX(-50%);font-size:48px;font-weight:900;letter-spacing:.16em;white-space:nowrap;z-index:2;line-height:1}
+.c-tbar{position:absolute;left:50%;transform:translateX(-50%);height:3px;width:420px;background:linear-gradient(to right,transparent,var(--g) 18%,var(--gp) 50%,var(--g) 82%,transparent);border-radius:2px;z-index:2}
+
+/* Name / course / desc */
+.c-name{position:absolute;left:50%;transform:translateX(-50%);font-weight:700;white-space:nowrap;z-index:2;line-height:1}
+.c-course{position:absolute;left:50%;transform:translateX(-50%);font-family:'Cinzel',serif;font-size:11px;font-weight:600;letter-spacing:.08em;white-space:nowrap;text-align:center;z-index:2}
+.c-desc{position:absolute;left:50%;transform:translateX(-50%);font-style:italic;font-size:13px;max-width:510px;text-align:center;line-height:1.65;white-space:pre-wrap;z-index:2}
+
+/* Seal placeholder */
+.c-seal-ph{position:absolute;bottom:82px;right:36px;width:86px;height:86px;z-index:3;display:flex;align-items:center;justify-content:center}
+.c-seal-ph svg{width:100%;height:100%}
+
+/* Footer */
+.c-foot{position:absolute;bottom:0;left:0;right:0;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 50px;z-index:2}
+.c-scol{text-align:center}
+.c-sqig{font-size:12px;color:rgba(250,233,138,.6);letter-spacing:3px;line-height:1}
+.c-sline{width:98px;height:1px;background:linear-gradient(to right,transparent,rgba(250,233,138,.38),transparent);margin:3px auto}
+.c-sname{font-family:'Montserrat',sans-serif;font-size:9px;font-weight:600;color:var(--gvl)}
+.c-srole{font-family:'Montserrat',sans-serif;font-size:7px;color:rgba(250,233,138,.4);letter-spacing:.14em;text-transform:uppercase;margin-top:2px}
+.c-dcol{text-align:center}
+.c-dval{font-family:'Cinzel',serif;font-size:17px;font-weight:700;color:var(--gvl);line-height:1}
+.c-dlbl{font-family:'Montserrat',sans-serif;font-size:7px;color:rgba(250,233,138,.36);letter-spacing:.2em;text-transform:uppercase;margin-top:3px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hb">
+    <div class="hb-logo" id="hb-logo" onclick="document.getElementById('logo-file').click()" title="Загрузить логотип">
+      <img id="hb-img" src="" alt=""><span class="hb-logo-l" id="hb-l">Ц</span>
+    </div>
+    <div class="hb-txt">
+      <h1 id="hb-title">Академия Цифрового Мастерства</h1>
+      <p>Редактор сертификатов</p>
+    </div>
+  </div>
+  <div class="hdr-btns">
+    <button class="btn btn-o" id="btn-pdf" onclick="dlPDF()">📄 PDF</button>
+    <button class="btn btn-g" id="btn-png" onclick="dlPNG()">🖼 PNG</button>
+  </div>
+  <input type="file" id="logo-file" accept="image/*" onchange="handleLogo(this)">
+</header>
+
+<div class="workspace">
+<div class="sidebar">
+
+  <!-- ORGANIZATION -->
+  <div>
+    <div class="stitle">Организация</div>
+    <div class="fg">
+      <div><label>Название</label><input type="text" id="isch" value="Академия Цифрового Мастерства" oninput="upd()"></div>
+      <div>
+        <label>Логотип</label>
+        <div class="logo-zone" id="lzone" onclick="document.getElementById('logo-file').click()">
+          <img id="lpreview" src="" alt="">
+          <div class="lz-i">🖼</div>
+          <div class="lz-t">Нажмите или перетащите<br><span>PNG / JPG / SVG</span></div>
+        </div>
+        <button onclick="removeLogo()" style="margin-top:6px;width:100%;font-size:10px;background:rgba(139,26,46,.18);border:1px solid rgba(139,26,46,.3);color:#E06070;border-radius:5px;padding:5px;cursor:pointer">✕ Удалить логотип</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEMPLATES -->
+  <div>
+    <div class="stitle">Шаблон оформления</div>
+    <div class="fg">
+      <div class="tpl-grid">
+        <button class="tb on" onclick="setTpl('t1',this)"><div class="td" style="background:linear-gradient(to right,#0D1C42,#C9A227)"></div>Классика</button>
+        <button class="tb" onclick="setTpl('t2',this)"><div class="td" style="background:linear-gradient(to right,#0E2B1A,#A8840E)"></div>Изумруд</button>
+        <button class="tb" onclick="setTpl('t3',this)"><div class="td" style="background:linear-gradient(to right,#4A0B18,#C9A227)"></div>Бордо</button>
+        <button class="tb" onclick="setTpl('t4',this)"><div class="td" style="background:linear-gradient(to right,#1A1A4E,#C9A227)"></div>Ночь</button>
+        <button class="tb" onclick="setTpl('t5',this)"><div class="td" style="background:linear-gradient(135deg,#FF6B35,#D4145A,#8B2FC9)"></div>Закат</button>
+        <button class="tb" onclick="setTpl('t6',this)"><div class="td" style="background:linear-gradient(135deg,#0F4C75,#1B8FA8,#48CAE4)"></div>Океан</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FONTS -->
+  <div>
+    <div class="stitle">Шрифты</div>
+    <div class="fg">
+      <div>
+        <label>Шрифт заголовка «СЕРТИФИКАТ»</label>
+        <select id="font-title" onchange="upd()">
+          <option value="'Cinzel',serif">Cinzel — Классический</option>
+          <option value="'Playfair Display',serif">Playfair Display — Элегантный</option>
+          <option value="'EB Garamond',serif">EB Garamond — Книжный</option>
+          <option value="'Merriweather',serif">Merriweather — Строгий</option>
+          <option value="'Raleway',sans-serif">Raleway — Современный</option>
+        </select>
+      </div>
+      <div>
+        <label>Шрифт имени участника</label>
+        <select id="font-name" onchange="upd()">
+          <option value="'Cormorant Garamond',serif">Cormorant Garamond — Утончённый</option>
+          <option value="'Playfair Display',serif">Playfair Display — Элегантный</option>
+          <option value="'EB Garamond',serif">EB Garamond — Книжный</option>
+          <option value="'Merriweather',serif">Merriweather — Строгий</option>
+          <option value="'Lora',serif">Lora — Мягкий</option>
+          <option value="'Raleway',sans-serif">Raleway — Современный</option>
+          <option value="'Cinzel',serif">Cinzel — Классический</option>
+        </select>
+      </div>
+      <div>
+        <label>Шрифт описания и курса</label>
+        <select id="font-desc" onchange="upd()">
+          <option value="'Cormorant Garamond',serif">Cormorant Garamond</option>
+          <option value="'EB Garamond',serif">EB Garamond</option>
+          <option value="'Lora',serif">Lora</option>
+          <option value="'Merriweather',serif">Merriweather</option>
+          <option value="'Montserrat',sans-serif">Montserrat</option>
+          <option value="'Raleway',sans-serif">Raleway</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAME -->
+  <div>
+    <div class="stitle">Имя участника</div>
+    <div class="fg">
+      <div><label>Полное имя</label><input type="text" id="iname" value="Александра Золотова" oninput="upd()"></div>
+      <div><label>Размер шрифта</label><div class="sr"><input type="range" id="nsize" min="20" max="60" value="42" oninput="upd();ss(this)"><span class="sv" id="nsize-v">42</span></div></div>
+      <div><label>Жирность</label><div class="sr"><input type="range" id="nwt" min="300" max="900" step="100" value="700" oninput="upd();ss(this)"><span class="sv" id="nwt-v">700</span></div></div>
+      <div><label>Позиция Y (px)</label><input type="text" id="ny" value="256" oninput="upd()"></div>
+    </div>
+  </div>
+
+  <!-- COURSE -->
+  <div>
+    <div class="stitle">Курс / Конкурс</div>
+    <div class="fg">
+      <div><label>Название</label><input type="text" id="icourse" value="«Мастерство цифрового творчества»" oninput="upd()"></div>
+      <div class="r2"><div><label>Y (px)</label><input type="text" id="cy" value="310" oninput="upd()"></div><div><label>Размер</label><input type="text" id="csize" value="11" oninput="upd()"></div></div>
+    </div>
+  </div>
+
+  <!-- DESCRIPTION -->
+  <div>
+    <div class="stitle">Текст описания</div>
+    <div class="fg">
+      <div><label>Текст</label><textarea id="idesc" oninput="upd()">успешно прошёл(а) Международный конкурс
+«Цифровые горизонты — 2026» и продемонстрировал(а)
+выдающиеся результаты в номинации</textarea></div>
+      <div class="r2"><div><label>Y (px)</label><input type="text" id="dy" value="330" oninput="upd()"></div><div><label>Размер</label><input type="text" id="dsize" value="13" oninput="upd()"></div></div>
+    </div>
+  </div>
+
+  <!-- DATE -->
+  <div>
+    <div class="stitle">Дата выдачи</div>
+    <div class="fg">
+      <div><label>Дата</label><input type="text" id="idate" value="29.03.2026" oninput="upd()"></div>
+      <div><label>Размер</label><div class="sr"><input type="range" id="dtsize" min="10" max="28" value="17" oninput="upd();ss(this)"><span class="sv" id="dtsize-v">17</span></div></div>
+    </div>
+  </div>
+
+  <!-- SIGNATORIES -->
+  <div>
+    <div class="stitle">Подписанты</div>
+    <div class="fg">
+      <div><label>Имя 1</label><input type="text" id="s1n" value="Е. А. Золотарёва" oninput="upd()"></div>
+      <div><label>Должность 1</label><input type="text" id="s1t" value="Ректор Академии" oninput="upd()"></div>
+      <div><label>Имя 2</label><input type="text" id="s2n" value="М. В. Северов" oninput="upd()"></div>
+      <div><label>Должность 2</label><input type="text" id="s2t" value="Директор конкурса" oninput="upd()"></div>
+    </div>
+  </div>
+
+</div><!-- /sidebar -->
+
+<!-- PREVIEW -->
+<div class="parea">
+  <div class="phint">✦ Редактируйте поля слева — сертификат обновляется мгновенно ✦</div>
+
+  <div id="cw">
+  <div id="cert">
+
+    <div class="c-bg" id="el-bg"></div>
+    <div class="c-glow" id="el-glow"></div>
+    <div class="c-mono" id="el-mono">АЦМ</div>
+
+    <div class="c-top" id="el-top"></div>
+    <div class="c-strt" id="el-st"></div>
+    <div class="c-bot" id="el-bot"></div>
+    <div class="c-strb" id="el-sb"></div>
+
+    <div class="c-fr" id="el-fr"></div>
+    <div class="c-fr2" id="el-fr2"></div>
+
+    <!-- Corners -->
+    <div class="cor cor-tl"><svg viewBox="0 0 44 44" fill="none"><path d="M5 5L5 28M5 5L28 5" stroke="#C9A227" stroke-width="1.5"/><path d="M10 10L10 22M10 10L22 10" stroke="#C9A227" stroke-width="0.6" opacity="0.45"/><circle cx="5" cy="5" r="2.2" fill="#C9A227"/><circle cx="5" cy="5" r="0.9" fill="#FAE98A"/></svg></div>
+    <div class="cor cor-tr"><svg viewBox="0 0 44 44" fill="none"><path d="M5 5L5 28M5 5L28 5" stroke="#C9A227" stroke-width="1.5"/><path d="M10 10L10 22M10 10L22 10" stroke="#C9A227" stroke-width="0.6" opacity="0.45"/><circle cx="5" cy="5" r="2.2" fill="#C9A227"/><circle cx="5" cy="5" r="0.9" fill="#FAE98A"/></svg></div>
+    <div class="cor cor-bl"><svg viewBox="0 0 44 44" fill="none"><path d="M5 5L5 28M5 5L28 5" stroke="#C9A227" stroke-width="1.5"/><path d="M10 10L10 22M10 10L22 10" stroke="#C9A227" stroke-width="0.6" opacity="0.45"/><circle cx="5" cy="5" r="2.2" fill="#C9A227"/><circle cx="5" cy="5" r="0.9" fill="#FAE98A"/></svg></div>
+    <div class="cor cor-br"><svg viewBox="0 0 44 44" fill="none"><path d="M5 5L5 28M5 5L28 5" stroke="#C9A227" stroke-width="1.5"/><path d="M10 10L10 22M10 10L22 10" stroke="#C9A227" stroke-width="0.6" opacity="0.45"/><circle cx="5" cy="5" r="2.2" fill="#C9A227"/><circle cx="5" cy="5" r="0.9" fill="#FAE98A"/></svg></div>
+
+    <!-- МЕСТО ДЛЯ ПЕЧАТИ -->
+    <div class="c-seal-ph" id="seal-ph">
+      <svg viewBox="0 0 86 86" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="43" cy="43" r="40" stroke="#C9A227" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.4"/>
+        <circle cx="43" cy="43" r="33" stroke="#C9A227" stroke-width="0.6" opacity="0.22"/>
+        <text x="43" y="39" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="7" font-weight="600" fill="#C9A227" opacity="0.45" letter-spacing="0.5">МЕСТО</text>
+        <text x="43" y="50" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="7" font-weight="600" fill="#C9A227" opacity="0.45" letter-spacing="0.5">ДЛЯ</text>
+        <text x="43" y="61" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="7" font-weight="600" fill="#C9A227" opacity="0.45" letter-spacing="0.5">ПЕЧАТИ</text>
+      </svg>
+    </div>
+
+    <!-- Header -->
+    <div class="c-hdr">
+      <div class="c-emb" id="c-emb"><img id="cert-img" src="" alt=""><span class="c-emb-l" id="cert-l">Ц</span></div>
+      <div class="c-sch" id="el-sch">Академия Цифрового Мастерства</div>
+    </div>
+
+    <div class="c-stars"><span class="c-star">★</span><span class="c-star">★</span><span class="c-star">★</span><span class="c-star big">★</span><span class="c-star">★</span><span class="c-star">★</span><span class="c-star">★</span></div>
+
+    <div class="c-rule" style="top:108px"></div>
+    <div class="c-lrow" style="top:116px"><span class="c-loz"></span><span class="c-ltxt" id="el-ltxt">настоящим удостоверяет, что</span><span class="c-loz"></span></div>
+
+    <div class="c-title" id="el-title" style="top:132px;font-family:'Cinzel',serif">СЕРТИФИКАТ</div>
+    <div class="c-tbar" style="top:192px"></div>
+    <div class="c-rule" style="top:202px"></div>
+
+    <div class="c-name" id="c-name" style="top:256px;font-size:42px;font-family:'Cormorant Garamond',serif">Александра Золотова</div>
+    <div class="c-course" id="c-course" style="top:310px">«Мастерство цифрового творчества»</div>
+    <div class="c-desc" id="c-desc" style="top:330px;font-family:'Cormorant Garamond',serif">успешно прошёл(а) Международный конкурс
+«Цифровые горизонты — 2026» и продемонстрировал(а)
+выдающиеся результаты в номинации</div>
+
+    <div class="c-rule" style="bottom:72px"></div>
+    <div class="c-foot">
+      <div class="c-scol"><div class="c-sqig">〜 〜 〜 〜</div><div class="c-sline"></div><div class="c-sname" id="el-s1n">Е. А. Золотарёва</div><div class="c-srole" id="el-s1t">Ректор Академии</div></div>
+      <div class="c-dcol"><div class="c-dval" id="c-date">29.03.2026</div><div class="c-dlbl">Дата выдачи</div></div>
+      <div class="c-scol"><div class="c-sqig">〜 〜 〜 〜</div><div class="c-sline"></div><div class="c-sname" id="el-s2n">М. В. Северов</div><div class="c-srole" id="el-s2t">Директор конкурса</div></div>
+    </div>
+
+  </div>
+  </div>
+  <div style="margin-top:12px;font-size:10px;color:rgba(197,184,152,.35);text-align:center;letter-spacing:.05em">
+    ⭕ Круг «Место для печати» — для живой печати организации после распечатки
+  </div>
+</div>
+</div>
+
+<script>
+const g=id=>document.getElementById(id),v=id=>g(id).value;
+
+function ss(el){const p=((+el.value-+el.min)/(+el.max-+el.min))*100;el.style.setProperty('--pct',p+'%');const sv=g(el.id+'-v');if(sv)sv.textContent=el.value}
+document.querySelectorAll('input[type="range"]').forEach(ss);
+
+/* ── TEMPLATE DEFINITIONS ── */
+const TPLS={
+  t1:{
+    bg:'linear-gradient(148deg,#FFFEF8 0%,#FDF8EC 38%,#F9F1D8 68%,#F4E8C0 100%)',
+    glow:'radial-gradient(ellipse at 12% 18%,rgba(201,162,39,.12) 0%,transparent 42%),radial-gradient(ellipse at 88% 82%,rgba(139,26,46,.07) 0%,transparent 38%)',
+    top:'linear-gradient(180deg,#0D1C42 0%,#142040 100%)',bot:'linear-gradient(180deg,#142040 0%,#0D1C42 100%)',
+    stripe:'linear-gradient(to right,#0D1C42 0%,#C9A227 7%,#F0D060 25%,#E0B830 50%,#F0D060 75%,#C9A227 93%,#0D1C42 100%)',
+    tc:'#0D1C42',nc:'#0D1C42',dc:'rgba(32,20,4,.58)',lc:'rgba(80,58,8,.6)',cc:'#8B1A2E',
+    fr:'rgba(201,162,39,.55)',fr2:'rgba(201,162,39,.22)',mono:'rgba(201,162,39,.045)'
+  },
+  t2:{
+    bg:'linear-gradient(148deg,#F2FBF4 0%,#E8F5EB 38%,#DCF0E1 68%,#CEEBD5 100%)',
+    glow:'radial-gradient(ellipse at 12% 18%,rgba(28,120,60,.1) 0%,transparent 42%),radial-gradient(ellipse at 88% 82%,rgba(180,140,20,.07) 0%,transparent 38%)',
+    top:'linear-gradient(180deg,#0E2B1A 0%,#163824 100%)',bot:'linear-gradient(180deg,#163824 0%,#0E2B1A 100%)',
+    stripe:'linear-gradient(to right,#0E2B1A 0%,#A8840E 7%,#D4B030 25%,#C09820 50%,#D4B030 75%,#A8840E 93%,#0E2B1A 100%)',
+    tc:'#0E2B1A',nc:'#0E2B1A',dc:'rgba(8,30,12,.55)',lc:'rgba(30,70,20,.55)',cc:'#1A5C30',
+    fr:'rgba(150,110,10,.5)',fr2:'rgba(150,110,10,.2)',mono:'rgba(28,120,60,.038)'
+  },
+  t3:{
+    bg:'linear-gradient(148deg,#FFF8F5 0%,#FDF0EB 38%,#F8E4DB 68%,#F2D8CC 100%)',
+    glow:'radial-gradient(ellipse at 12% 18%,rgba(139,26,46,.1) 0%,transparent 42%)',
+    top:'linear-gradient(180deg,#4A0B18 0%,#601422 100%)',bot:'linear-gradient(180deg,#601422 0%,#4A0B18 100%)',
+    stripe:'linear-gradient(to right,#4A0B18 0%,#C9A227 7%,#F0D060 25%,#E0B830 50%,#F0D060 75%,#C9A227 93%,#4A0B18 100%)',
+    tc:'#4A0B18',nc:'#4A0B18',dc:'rgba(50,8,15,.55)',lc:'rgba(80,15,25,.55)',cc:'#6B0020',
+    fr:'rgba(139,26,46,.5)',fr2:'rgba(139,26,46,.22)',mono:'rgba(139,26,46,.04)'
+  },
+  t4:{
+    bg:'linear-gradient(148deg,#F6F6FF 0%,#EEEEF8 38%,#E4E4F5 68%,#D8D8F0 100%)',
+    glow:'radial-gradient(ellipse at 12% 18%,rgba(80,80,180,.1) 0%,transparent 42%)',
+    top:'linear-gradient(180deg,#1A1A4E 0%,#222264 100%)',bot:'linear-gradient(180deg,#222264 0%,#1A1A4E 100%)',
+    stripe:'linear-gradient(to right,#1A1A4E 0%,#C9A227 7%,#F0D060 25%,#E0B830 50%,#F0D060 75%,#C9A227 93%,#1A1A4E 100%)',
+    tc:'#1A1A4E',nc:'#1A1A4E',dc:'rgba(18,18,60,.55)',lc:'rgba(30,30,80,.55)',cc:'#302090',
+    fr:'rgba(80,80,180,.45)',fr2:'rgba(80,80,180,.2)',mono:'rgba(80,80,180,.04)'
+  },
+  t5:{
+    bg:'linear-gradient(135deg,#FFF0F5 0%,#FFE4D6 25%,#FFD6E8 50%,#EDD6FF 75%,#D6EAFF 100%)',
+    glow:'radial-gradient(ellipse at 20% 20%,rgba(255,107,53,.15) 0%,transparent 45%),radial-gradient(ellipse at 80% 80%,rgba(139,47,201,.12) 0%,transparent 45%)',
+    top:'linear-gradient(135deg,#D4145A 0%,#8B2FC9 100%)',bot:'linear-gradient(135deg,#8B2FC9 0%,#D4145A 100%)',
+    stripe:'linear-gradient(to right,#D4145A 0%,#FF6B35 20%,#FFD700 50%,#FF6B35 80%,#D4145A 100%)',
+    tc:'#6B0060',nc:'#6B0060',dc:'rgba(60,0,50,.55)',lc:'rgba(80,0,60,.5)',cc:'#B81060',
+    fr:'rgba(212,20,90,.45)',fr2:'rgba(139,47,201,.22)',mono:'rgba(212,20,90,.04)'
+  },
+  t6:{
+    bg:'linear-gradient(135deg,#F0FAFF 0%,#E0F4FA 25%,#D6EFF8 50%,#C8EBF8 75%,#BEE6F7 100%)',
+    glow:'radial-gradient(ellipse at 15% 20%,rgba(15,76,117,.12) 0%,transparent 45%),radial-gradient(ellipse at 85% 80%,rgba(72,202,228,.1) 0%,transparent 45%)',
+    top:'linear-gradient(135deg,#0F4C75 0%,#1B8FA8 100%)',bot:'linear-gradient(135deg,#1B8FA8 0%,#0F4C75 100%)',
+    stripe:'linear-gradient(to right,#0F4C75 0%,#1B8FA8 20%,#48CAE4 50%,#1B8FA8 80%,#0F4C75 100%)',
+    tc:'#0A3A5E',nc:'#0A3A5E',dc:'rgba(5,30,50,.55)',lc:'rgba(10,50,80,.52)',cc:'#0A6080',
+    fr:'rgba(15,76,117,.45)',fr2:'rgba(72,202,228,.28)',mono:'rgba(15,76,117,.04)'
+  }
+};
+
+let curTpl='t1';
+function setTpl(t,btn){
+  curTpl=t;
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  applyTpl();
+}
+
+function applyTpl(){
+  const T=TPLS[curTpl];
+  g('el-bg').style.background=T.bg;
+  g('el-glow').style.background=T.glow;
+  g('el-top').style.background=T.top;
+  g('el-bot').style.background=T.bot;
+  g('el-st').style.background=T.stripe;
+  g('el-sb').style.background=T.stripe;
+  g('el-title').style.color=T.tc;
+  g('c-name').style.color=T.nc;
+  g('c-desc').style.color=T.dc;
+  g('el-ltxt').style.color=T.lc;
+  g('c-course').style.color=T.cc;
+  g('el-fr').style.borderColor=T.fr;
+  g('el-fr2').style.borderColor=T.fr2;
+  g('el-mono').style.color=T.mono;
+}
+
+/* ── LOGO ── */
+let logoURL=null;
+function handleLogo(inp){
+  if(!inp.files||!inp.files[0])return;
+  const r=new FileReader();
+  r.onload=e=>{logoURL=e.target.result;applyLogo()};
+  r.readAsDataURL(inp.files[0]);
+}
+function applyLogo(){
+  if(!logoURL)return;
+  g('hb-img').src=logoURL;g('hb-img').style.display='block';g('hb-l').style.display='none';
+  g('lpreview').src=logoURL;g('lzone').classList.add('has');
+  g('cert-img').src=logoURL;g('cert-img').style.display='block';g('cert-l').style.display='none';
+}
+function removeLogo(){
+  logoURL=null;
+  g('hb-img').style.display='none';g('hb-l').style.display='';
+  g('lpreview').src='';g('lzone').classList.remove('has');
+  g('cert-img').style.display='none';g('cert-l').style.display='';
+  g('logo-file').value='';
+}
+const lz=g('lzone');
+lz.addEventListener('dragover',e=>{e.preventDefault();lz.style.borderColor='#C9A227'});
+lz.addEventListener('dragleave',()=>{lz.style.borderColor=''});
+lz.addEventListener('drop',e=>{
+  e.preventDefault();lz.style.borderColor='';
+  const f=e.dataTransfer.files[0];
+  if(!f||!f.type.startsWith('image/'))return;
+  const r=new FileReader();r.onload=ev=>{logoURL=ev.target.result;applyLogo()};r.readAsDataURL(f);
+});
+
+/* ── UPDATE ── */
+function upd(){
+  const sch=v('isch');
+  g('el-sch').textContent=sch;
+  g('hb-title').textContent=sch;
+  const l=sch.charAt(0).toUpperCase();
+  g('hb-l').textContent=l;g('cert-l').textContent=l;
+  g('el-mono').textContent=sch.split(/\s+/).slice(0,3).map(w=>w[0]).join('').toUpperCase();
+
+  // Fonts
+  const ftitle=v('font-title'),fname=v('font-name'),fdesc=v('font-desc');
+  g('el-title').style.fontFamily=ftitle;
+  g('c-name').style.fontFamily=fname;
+  g('c-desc').style.fontFamily=fdesc;
+  g('c-course').style.fontFamily=fdesc;
+
+  // Name
+  const n=g('c-name');
+  n.textContent=v('iname');n.style.fontSize=v('nsize')+'px';n.style.fontWeight=v('nwt');n.style.top=v('ny')+'px';
+
+  // Course
+  const c=g('c-course');
+  c.textContent=v('icourse');c.style.top=v('cy')+'px';c.style.fontSize=v('csize')+'px';
+
+  // Desc
+  const d=g('c-desc');
+  d.textContent=v('idesc');d.style.top=v('dy')+'px';d.style.fontSize=v('dsize')+'px';
+
+  // Date
+  g('c-date').textContent=v('idate');g('c-date').style.fontSize=v('dtsize')+'px';
+
+  // Signs
+  g('el-s1n').textContent=v('s1n');g('el-s1t').textContent=v('s1t');
+  g('el-s2n').textContent=v('s2n');g('el-s2t').textContent=v('s2t');
+}
+
+/* ── CAPTURE with font preload ── */
+async function capture(bg){
+  await document.fonts.ready;
+  // small delay to ensure repaint
+  await new Promise(r=>setTimeout(r,120));
+  return await html2canvas(g('cert'),{
+    scale:2,useCORS:true,allowTaint:true,
+    backgroundColor: bg||null,
+    logging:false,
+    onclone:(doc)=>{
+      // ensure fonts available in clone
+      const link=doc.createElement('link');
+      link.rel='stylesheet';
+      link.href='https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Cinzel:wght@400;600;700;900&family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Raleway:wght@300;400;600;700&family=Lora:ital,wght@0,600;0,700;1,600&family=EB+Garamond:ital,wght@0,700;0,800;1,700&family=Merriweather:ital,wght@0,700;0,900;1,700&display=swap';
+      doc.head.appendChild(link);
+    }
+  });
+}
+
+/* ── PNG ── */
+async function dlPNG(){
+  const btn=g('btn-png');btn.textContent='⏳ PNG...';btn.disabled=true;
+  try{
+    const canvas=await capture(null);
+    const link=document.createElement('a');
+    link.download='сертификат_'+v('iname').replace(/\s+/g,'_')+'.png';
+    link.href=canvas.toDataURL('image/png');
+    document.body.appendChild(link);link.click();document.body.removeChild(link);
+  }catch(e){alert('Ошибка PNG:\n'+e.message)}
+  btn.textContent='🖼 PNG';btn.disabled=false;
+}
+
+/* ── PDF ── */
+async function dlPDF(){
+  const btn=g('btn-pdf');btn.textContent='⏳ PDF...';btn.disabled=true;
+  try{
+    const canvas=await capture('#FFFEF8');
+    const imgData=canvas.toDataURL('image/jpeg',0.96);
+    const {jsPDF}=window.jspdf;
+    const pdf=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight();
+    const r=760/538;let w=pw-14,h=w/r;
+    if(h>ph-14){h=ph-14;w=h*r}
+    const x=(pw-w)/2,y=(ph-h)/2;
+    pdf.addImage(imgData,'JPEG',x,y,w,h);
+    pdf.save('сертификат_'+v('iname').replace(/\s+/g,'_')+'.pdf');
+  }catch(e){alert('Ошибка PDF:\n'+e.message)}
+  btn.textContent='📄 PDF';btn.disabled=false;
+}
+
+applyTpl();upd();
+</script>
+</body>
+</html>
